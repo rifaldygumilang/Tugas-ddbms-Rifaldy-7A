@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  shard1:
+    image: postgres:15-alpine
+    container_name: shard1
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: ecommerce_shard1
+    ports:
+      - "5431:5432"
+    volumes:
+      - shard1_data:/var/lib/postgresql/data
+      - ./init-db/shard1.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ecommerce_net
+
+  shard2:
+    image: postgres:15-alpine
+    container_name: shard2
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: ecommerce_shard2
+    ports:
+      - "5432:5432"
+    volumes:
+      - shard2_data:/var/lib/postgresql/data
+      - ./init-db/shard2.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ecommerce_net
+
+  shard3:
+    image: postgres:15-alpine
+    container_name: shard3
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: ecommerce_shard3
+    ports:
+      - "5433:5432"
+    volumes:
+      - shard3_data:/var/lib/postgresql/data
+      - ./init-db/shard3.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ecommerce_net
+
+  app:
+    build: ./app
+    container_name: ecommerce_app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - SHARD1_URL=postgres://admin:password123@shard1:5432/ecommerce_shard1
+      - SHARD2_URL=postgres://admin:password123@shard2:5432/ecommerce_shard2
+      - SHARD3_URL=postgres://admin:password123@shard3:5432/ecommerce_shard3
+      - ACTIVE_SHARDS=3
+    depends_on:
+      - shard1
+      - shard2
+      - shard3
+    networks:
+      - ecommerce_net
+
+volumes:
+  shard1_data:
+  shard2_data:
+  shard3_data:
+
+networks:
+  ecommerce_net:
+    driver: bridge
